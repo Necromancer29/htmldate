@@ -12,7 +12,7 @@ from lxml.html import HtmlElement
 
 from . import __version__
 from .core import find_date
-from .utils import fetch_url, is_wrong_document
+from .utils import decode_file, fetch_url, is_wrong_document
 
 
 def cli_examine(
@@ -82,12 +82,11 @@ def process_args(args: argparse.Namespace) -> None:
             htmlstring = fetch_url(args.URL)
             if htmlstring is None:
                 sys.exit(f"No data for URL: {args.URL}\n")
-        # unicode check
+        # standard input
         else:
-            try:
-                htmlstring = sys.stdin.read()
-            except UnicodeDecodeError as err:
-                sys.exit(f"Wrong buffer encoding: {err}\n")
+            # read bytes if possible: the page's encoding may differ from the locale's
+            stream = getattr(sys.stdin, "buffer", sys.stdin)
+            htmlstring = decode_file(stream.read())
         result = cli_examine(htmlstring, args)
         if result is not None:
             sys.stdout.write(result + "\n")

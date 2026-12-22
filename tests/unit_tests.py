@@ -1704,6 +1704,22 @@ def test_cli():
     assert f.getvalue() == "2016-07-12\n"
 
 
+@pytest.mark.parametrize(
+    "page_encoding, locale_encoding", [("utf-8", "cp1252"), ("latin-1", "utf-8")]
+)
+def test_cli_stdin_encoding(page_encoding, locale_encoding):
+    "Input piped to the CLI is decoded like any other page, whatever the locale."
+    page = '<html><body><p class="date">12 février 2019</p></body></html>'
+    stdin = io.TextIOWrapper(
+        io.BytesIO(page.encode(page_encoding)), encoding=locale_encoding
+    )
+    f = io.StringIO()
+    with patch("sys.stdin", stdin):
+        with redirect_stdout(f):
+            process_args(parse_args([]))
+    assert f.getvalue() == "2019-02-12\n"
+
+
 def test_download():
     "The only real download, other network paths are mocked."
     teststring = fetch_url("https://httpbun.com/html")
